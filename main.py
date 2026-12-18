@@ -323,6 +323,41 @@ def init_sqlite_db():
         )
     ''')
 
+    # 3. facultative_etl_settled_os table (28 columns for MH - Data Klaim)
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS facultative_etl_settled_os (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fac_code TEXT,
+            reff_number TEXT,
+            direct TEXT,
+            broker TEXT,
+            nama_tertanggung TEXT,
+            afiliasi_tertanggung_1 TEXT,
+            afiliasi_tertanggung_2 TEXT,
+            afiliasi_tertanggung_3 TEXT,
+            afiliasi_tertanggung_4 TEXT,
+            afiliasi_tertanggung_5 TEXT,
+            nama_tertanggung_loss TEXT,
+            nama_kapal TEXT,
+            type_of_vessel TEXT,
+            code_kapal TEXT,
+            size_of_vessel TEXT,
+            year_of_built TEXT,
+            type_of_material TEXT,
+            classification TEXT,
+            flag TEXT,
+            last_docking_date TEXT,
+            jenis_muatan TEXT,
+            riu_share REAL,
+            date_of_loss TEXT,
+            currency TEXT,
+            our_loss_amount REAL,
+            cause_of_loss TEXT,
+            loss_detail TEXT,
+            settled_or_os TEXT
+        )
+    ''')
+
     # 4. ETL_HISTORY table
     cur.execute('''
         CREATE TABLE IF NOT EXISTS ETL_HISTORY (
@@ -416,11 +451,13 @@ def format_query(query_sql: str, is_sqlite: bool) -> str:
         sql = sql.replace('public."FACUL_ETL_MH_AKSEPTASI_MERGE_OKT"', 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT')
         sql = sql.replace('public."FACUL_ETL_MH_LOSS_PLA"', 'FACUL_ETL_MH_LOSS_PLA')
         sql = sql.replace('public."FACUL_ETL_MH_LOSS_SETTLE"', 'FACUL_ETL_MH_LOSS_SETTLE')
+        sql = sql.replace('public."facultative_etl_settled_os"', 'facultative_etl_settled_os')
         sql = sql.replace('public."FACUL_ETL_MH_PARSED_AI"', 'FACUL_ETL_MH_PARSED_AI')
         sql = sql.replace('"FACUL_ETL_MH_AKSEPTASI"', 'FACUL_ETL_MH_AKSEPTASI')
         sql = sql.replace('"FACUL_ETL_MH_AKSEPTASI_MERGE_OKT"', 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT')
         sql = sql.replace('"FACUL_ETL_MH_LOSS_PLA"', 'FACUL_ETL_MH_LOSS_PLA')
         sql = sql.replace('"FACUL_ETL_MH_LOSS_SETTLE"', 'FACUL_ETL_MH_LOSS_SETTLE')
+        sql = sql.replace('"facultative_etl_settled_os"', 'facultative_etl_settled_os')
         sql = sql.replace('"FACUL_ETL_MH_PARSED_AI"', 'FACUL_ETL_MH_PARSED_AI')
         sql = sql.replace('etl_history', 'ETL_HISTORY')
         sql = sql.replace('mapping_templates', 'MAPPING_TEMPLATES')
@@ -448,6 +485,11 @@ def format_column_label(col_name: str) -> str:
         "nama_tertanggung": "Nama Tertanggung",
         "fac_insured": "Nama Tertanggung",
         "afiliasi_tertanggung": "Afiliasi Tertanggung",
+        "afiliasi_tertanggung_1": "Afiliasi 1",
+        "afiliasi_tertanggung_2": "Afiliasi 2",
+        "afiliasi_tertanggung_3": "Afiliasi 3",
+        "afiliasi_tertanggung_4": "Afiliasi 4",
+        "afiliasi_tertanggung_5": "Afiliasi 5",
         "coverage": "Coverage",
         "start_date": "Start Date",
         "end_date": "End Date",
@@ -477,8 +519,12 @@ def format_column_label(col_name: str) -> str:
         "riu_net_premium": "RIU Net Premium",
         "sum_insured": "Sum Insured",
         "loss_amount": "OUR Loss Amount",
+        "our_loss_amount": "OUR Loss Amount",
         "date_of_loss": "Date of Loss / UW Year",
         "loss_cause": "Cause of Loss",
+        "cause_of_loss": "Cause of Loss",
+        "loss_detail": "Detail Loss",
+        "settled_or_os": "Settled/OS",
         "status": "Status",
         "created_at": "Waktu Dibuat",
         "fac_desc": "Deskripsi Mentah"
@@ -517,7 +563,7 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
                     "key": col_name,
                     "label": format_column_label(col_name),
                     "dataType": col_type,
-                    "isAmount": col_name in ["sum_insured", "loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share", "premium_rate"],
+                    "isAmount": col_name in ["sum_insured", "loss_amount", "our_loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share", "premium_rate"],
                     "isDate": col_name in ["date_of_loss", "start_date", "end_date", "last_docking_date", "fac_com_date", "fac_exp_date", "fac_doc_date", "created_at"],
                     "isCode": col_name in ["code_kapal", "fac_code", "reff_number", "fac_old_ref"],
                     "isVessel": col_name in ["nama_kapal", "fac_vessel"],
@@ -545,7 +591,7 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
                     "key": col_name,
                     "label": format_column_label(col_name),
                     "dataType": col_type,
-                    "isAmount": col_name in ["sum_insured", "loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share", "premium_rate"],
+                    "isAmount": col_name in ["sum_insured", "loss_amount", "our_loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share", "premium_rate"],
                     "isDate": col_name in ["date_of_loss", "start_date", "end_date", "last_docking_date", "fac_com_date", "fac_exp_date", "fac_doc_date", "created_at"],
                     "isCode": col_name in ["code_kapal", "fac_code", "reff_number", "fac_old_ref"],
                     "isVessel": col_name in ["nama_kapal", "fac_vessel"],
@@ -668,13 +714,12 @@ def get_stats():
         loss_stat = query_one('''
             SELECT 
                 count(*) as total_loss_count,
-                COALESCE(sum(loss_amount), 0) as total_loss_amount,
+                COALESCE(sum(our_loss_amount), 0) as total_loss_amount,
                 count(DISTINCT direct) as unique_cedants,
                 count(DISTINCT nama_kapal) as unique_vessels
-            FROM public."FACUL_ETL_MH_LOSS_PLA"
+            FROM public."facultative_etl_settled_os"
         ''')
         akseptasi_stat = query_one('SELECT count(*) as count FROM public."FACUL_ETL_MH_AKSEPTASI"')
-        settle_stat = query_one('SELECT count(*) as count FROM public."FACUL_ETL_MH_LOSS_SETTLE"')
         history_stat = query_one('SELECT count(*) as count FROM etl_history')
 
         loss_count = loss_stat['total_loss_count'] if loss_stat else 0
@@ -683,16 +728,14 @@ def get_stats():
         unique_vessels = loss_stat['unique_vessels'] if loss_stat else 0
 
         akseptasi_count = akseptasi_stat['count'] if akseptasi_stat else 0
-        settle_count = settle_stat['count'] if settle_stat else 0
         history_count = history_stat['count'] if history_stat else 0
 
-        total_records = loss_count + akseptasi_count + settle_count
+        total_records = loss_count + akseptasi_count
 
         return {
             "totalRecords": total_records,
-            "totalLossPLA": loss_count,
+            "totalKlaim": loss_count,
             "totalAkseptasi": akseptasi_count,
-            "totalLossSettle": settle_count,
             "totalProcessedFiles": history_count,
             "totalClaimValue": loss_amount,
             "uniqueCedants": unique_cedants,
@@ -702,9 +745,8 @@ def get_stats():
     except Exception:
         return {
             "totalRecords": 0,
-            "totalLossPLA": 0,
+            "totalKlaim": 0,
             "totalAkseptasi": 0,
-            "totalLossSettle": 0,
             "totalProcessedFiles": 0,
             "totalClaimValue": 0,
             "uniqueCedants": 0,
@@ -1113,20 +1155,11 @@ DEFAULT_SYSTEM_TEMPLATES = [
     },
     {
         "id": 2,
-        "name": "Template Loss PLA (Marine Hull)",
+        "name": "Template Klaim (Marine Hull)",
         "cob": "Marine Hull",
-        "target_schema": "FACUL_ETL_MH_LOSS_PLA",
-        "column_count": 24,
-        "description": "Pemetaan klaim awal / Preliminary Loss Advice (OS)",
-        "mappings": []
-    },
-    {
-        "id": 3,
-        "name": "Template Loss SLA (Marine Hull)",
-        "cob": "Marine Hull",
-        "target_schema": "FACUL_ETL_MH_LOSS_SETTLE",
-        "column_count": 24,
-        "description": "Pemetaan klaim lunas / Settled Loss Advice",
+        "target_schema": "facultative_etl_settled_os",
+        "column_count": 28,
+        "description": "Pemetaan skema MH - Data Klaim (Settled & OS)",
         "mappings": []
     }
 ]
@@ -1137,7 +1170,10 @@ DEFAULT_SYSTEM_TEMPLATES = [
 @app.get("/api/mapping-templates")
 def get_mapping_templates():
     try:
-        rows = query_all("SELECT * FROM mapping_templates WHERE name NOT ILIKE '%tripakarta%' AND name NOT ILIKE '%bordero%' ORDER BY id ASC")
+        rows = query_all(
+            "SELECT * FROM mapping_templates WHERE LOWER(name) NOT LIKE %s AND LOWER(name) NOT LIKE %s AND LOWER(name) NOT LIKE %s AND LOWER(name) NOT LIKE %s ORDER BY id ASC",
+            ["%tripakarta%", "%bordero%", "%loss pla%", "%loss sla%"]
+        )
         result = []
         for r in rows:
             item = dict(r)
@@ -1280,24 +1316,10 @@ def get_available_tables():
             "isEtlOutput": False
         },
         {
-            "id": "acceptance_merge_okt",
-            "tableName": "FACUL_ETL_MH_AKSEPTASI_MERGE_OKT",
-            "label": "MH - Merged Akseptasi",
-            "description": "Tabel DWH akseptasi hasil merge Oktober (203.743 baris)",
-            "isEtlOutput": False
-        },
-        {
-            "id": "loss_pla",
-            "tableName": "FACUL_ETL_MH_LOSS_PLA",
-            "label": "MH - Data Loss PLA",
-            "description": "Tabel DWH klaim reasuransi fakultatif berstatus preliminary / outstanding loss",
-            "isEtlOutput": False
-        },
-        {
-            "id": "loss_sla",
-            "tableName": "FACUL_ETL_MH_LOSS_SETTLE",
-            "label": "MH - Data Loss SLA",
-            "description": "Tabel DWH klaim lunas dan realisasi pembayaran santunan reasuransi",
+            "id": "claim",
+            "tableName": "facultative_etl_settled_os",
+            "label": "MH - Data Klaim",
+            "description": "Tabel data klaim reasuransi fakultatif (Settled & Outstanding)",
             "isEtlOutput": False
         }
     ]
@@ -1351,14 +1373,11 @@ def get_table_data_generic(
 ):
     """Generic endpoint returning runtime rows AND dynamic columns metadata for ANY table."""
     table_map = {
-        "loss_pla": "FACUL_ETL_MH_LOSS_PLA",
         "acceptance": "FACUL_ETL_MH_AKSEPTASI",
-        "acceptance_merge_okt": "FACUL_ETL_MH_AKSEPTASI_MERGE_OKT",
-        "loss_sla": "FACUL_ETL_MH_LOSS_SETTLE",
-        "FACUL_ETL_MH_LOSS_PLA": "FACUL_ETL_MH_LOSS_PLA",
+        "claim": "facultative_etl_settled_os",
+        "klaim": "facultative_etl_settled_os",
         "FACUL_ETL_MH_AKSEPTASI": "FACUL_ETL_MH_AKSEPTASI",
-        "FACUL_ETL_MH_AKSEPTASI_MERGE_OKT": "FACUL_ETL_MH_AKSEPTASI_MERGE_OKT",
-        "FACUL_ETL_MH_LOSS_SETTLE": "FACUL_ETL_MH_LOSS_SETTLE",
+        "facultative_etl_settled_os": "facultative_etl_settled_os",
     }
     target = table or tab or "acceptance"
     actual_table = table_map.get(target, target)
@@ -1426,11 +1445,13 @@ def get_table_data_generic(
     if not where_clauses:
         count_map = {
             "FACUL_ETL_MH_AKSEPTASI": 202578,
-            "FACUL_ETL_MH_AKSEPTASI_MERGE_OKT": 203743,
-            "FACUL_ETL_MH_LOSS_PLA": 202578,
-            "FACUL_ETL_MH_LOSS_SETTLE": 202578,
+            "facultative_etl_settled_os": 2255,
         }
-        total_records = count_map.get(actual_table, 202578)
+        if actual_table in count_map:
+            total_records = count_map[actual_table]
+        else:
+            count_res = query_one(f'SELECT count(*) as count FROM "{actual_table}"')
+            total_records = count_res['count'] if count_res else 0
     else:
         count_res = query_one(f'SELECT count(*) as count FROM "{actual_table}"{where_sql}', params)
         total_records = count_res['count'] if count_res else 0
