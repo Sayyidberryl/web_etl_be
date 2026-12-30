@@ -363,6 +363,34 @@ def init_sqlite_db():
         )
     ''')
 
+    # 3b. etl_property_output table (21 columns for COB Property)
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS etl_property_output (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fac_code TEXT,
+            reff_number TEXT,
+            ceding TEXT,
+            broker TEXT,
+            proportional_non_prop TEXT,
+            nama_tertanggung TEXT,
+            afiliasi_tertanggung TEXT,
+            occupancy_code TEXT,
+            coverage TEXT,
+            extension_coverage TEXT,
+            start_date TEXT,
+            end_date TEXT,
+            insurable_interest TEXT,
+            currency TEXT,
+            total_sum_insured REAL,
+            location TEXT,
+            riu_share REAL,
+            ric REAL,
+            acceptance_status TEXT,
+            jenis_aset TEXT,
+            catatan_review TEXT
+        )
+    ''')
+
     # 4. ETL_HISTORY table
     cur.execute('''
         CREATE TABLE IF NOT EXISTS ETL_HISTORY (
@@ -457,12 +485,14 @@ def format_query(query_sql: str, is_sqlite: bool) -> str:
         sql = sql.replace('public."FACUL_ETL_MH_LOSS_PLA"', 'FACUL_ETL_MH_LOSS_PLA')
         sql = sql.replace('public."FACUL_ETL_MH_LOSS_SETTLE"', 'FACUL_ETL_MH_LOSS_SETTLE')
         sql = sql.replace('public."facultative_etl_settled_os"', 'facultative_etl_settled_os')
+        sql = sql.replace('public."etl_property_output"', 'etl_property_output')
         sql = sql.replace('public."FACUL_ETL_MH_PARSED_AI"', 'FACUL_ETL_MH_PARSED_AI')
         sql = sql.replace('"FACUL_ETL_MH_AKSEPTASI"', 'FACUL_ETL_MH_AKSEPTASI')
         sql = sql.replace('"FACUL_ETL_MH_AKSEPTASI_MERGE_OKT"', 'FACUL_ETL_MH_AKSEPTASI_MERGE_OKT')
         sql = sql.replace('"FACUL_ETL_MH_LOSS_PLA"', 'FACUL_ETL_MH_LOSS_PLA')
         sql = sql.replace('"FACUL_ETL_MH_LOSS_SETTLE"', 'FACUL_ETL_MH_LOSS_SETTLE')
         sql = sql.replace('"facultative_etl_settled_os"', 'facultative_etl_settled_os')
+        sql = sql.replace('"etl_property_output"', 'etl_property_output')
         sql = sql.replace('"FACUL_ETL_MH_PARSED_AI"', 'FACUL_ETL_MH_PARSED_AI')
         sql = sql.replace('etl_history', 'ETL_HISTORY')
         sql = sql.replace('mapping_templates', 'MAPPING_TEMPLATES')
@@ -531,6 +561,15 @@ def format_column_label(col_name: str) -> str:
         "cause_of_loss": "Cause of Loss",
         "loss_detail": "Detail Loss",
         "settled_or_os": "Settled/OS",
+        "ceding": "Cedant Name",
+        "proportional_non_prop": "Proportional / Non Prop",
+        "occupancy_code": "Occupancy Code",
+        "extension_coverage": "Extension Coverage",
+        "insurable_interest": "Insurable Interest",
+        "total_sum_insured": "Total Sum Insured",
+        "location": "Location",
+        "jenis_aset": "Jenis Aset",
+        "catatan_review": "Catatan Review",
         "status": "Status",
         "created_at": "Waktu Dibuat",
         "fac_desc": "Deskripsi Mentah"
@@ -569,9 +608,9 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
                     "key": col_name,
                     "label": format_column_label(col_name),
                     "dataType": col_type,
-                    "isAmount": col_name in ["sum_insured", "loss_amount", "our_loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share"],
+                    "isAmount": col_name in ["sum_insured", "total_sum_insured", "loss_amount", "our_loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share"],
                     "isDate": col_name in ["date_of_loss", "start_date", "end_date", "last_docking_date", "fac_com_date", "fac_exp_date", "fac_doc_date", "created_at"],
-                    "isCode": col_name in ["code_kapal", "fac_code", "reff_number", "fac_old_ref"],
+                    "isCode": col_name in ["code_kapal", "fac_code", "reff_number", "fac_old_ref", "occupancy_code"],
                     "isVessel": col_name in ["nama_kapal", "fac_vessel"],
                     "bold": col_name in ["fac_code", "nama_kapal"]
                 })
@@ -597,9 +636,9 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
                     "key": col_name,
                     "label": format_column_label(col_name),
                     "dataType": col_type,
-                    "isAmount": col_name in ["sum_insured", "loss_amount", "our_loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share"],
+                    "isAmount": col_name in ["sum_insured", "total_sum_insured", "loss_amount", "our_loss_amount", "insured_value", "premium_amount", "riu_gross_premium", "riu_net_premium", "fac_totsi", "fac_our_amt", "ric", "riu_share"],
                     "isDate": col_name in ["date_of_loss", "start_date", "end_date", "last_docking_date", "fac_com_date", "fac_exp_date", "fac_doc_date", "created_at"],
-                    "isCode": col_name in ["code_kapal", "fac_code", "reff_number", "fac_old_ref"],
+                    "isCode": col_name in ["code_kapal", "fac_code", "reff_number", "fac_old_ref", "occupancy_code"],
                     "isVessel": col_name in ["nama_kapal", "fac_vessel"],
                     "bold": col_name in ["fac_code", "nama_kapal"]
                 })
@@ -727,6 +766,11 @@ def get_stats():
         ''')
         akseptasi_stat = query_one('SELECT count(*) as count FROM public."FACUL_ETL_MH_AKSEPTASI"')
         history_stat = query_one('SELECT count(*) as count FROM etl_history')
+        try:
+            property_stat = query_one('SELECT count(*) as count FROM public."etl_property_output"')
+            property_count = property_stat['count'] if property_stat else 0
+        except Exception:
+            property_count = 0
 
         loss_count = loss_stat['total_loss_count'] if loss_stat else 0
         loss_amount = float(loss_stat['total_loss_amount']) if loss_stat and loss_stat['total_loss_amount'] else 0.0
@@ -736,12 +780,13 @@ def get_stats():
         akseptasi_count = akseptasi_stat['count'] if akseptasi_stat else 0
         history_count = history_stat['count'] if history_stat else 0
 
-        total_records = loss_count + akseptasi_count
+        total_records = loss_count + akseptasi_count + property_count
 
         return {
             "totalRecords": total_records,
             "totalKlaim": loss_count,
             "totalAkseptasi": akseptasi_count,
+            "totalProperty": property_count,
             "totalProcessedFiles": history_count,
             "totalClaimValue": loss_amount,
             "uniqueCedants": unique_cedants,
@@ -1332,6 +1377,13 @@ def get_available_tables():
             "label": "MH - Data Klaim",
             "description": "Tabel data klaim reasuransi fakultatif (Settled & Outstanding)",
             "isEtlOutput": False
+        },
+        {
+            "id": "property",
+            "tableName": "etl_property_output",
+            "label": "COB Property",
+            "description": "Tabel Data Warehouse akseptasi & risiko polis COB Property",
+            "isEtlOutput": False
         }
     ]
 
@@ -1364,6 +1416,39 @@ def get_available_tables():
         })
     return result
 
+PROPERTY_FILTER_COLUMNS = (
+    "ceding",
+    "broker",
+    "acceptance_status",
+    "extension_coverage",
+    "jenis_aset",
+    "insurable_interest",
+)
+
+def _apply_in_filter(where_clauses: list, params: list, col: str, values: Optional[List[str]], col_keys: list):
+    if values and col in col_keys:
+        clean_vals = [v.strip() for v in values if v and v.strip()]
+        if clean_vals:
+            placeholders = ", ".join(["%s"] * len(clean_vals))
+            where_clauses.append(f"{col} IN ({placeholders})")
+            params.extend(clean_vals)
+
+@app.get("/property-filter-options")
+@app.get("/api/property-filter-options")
+def get_property_filter_options():
+    """Returns distinct sorted dropdown/checklist values for COB Property."""
+    result = {}
+    for col in PROPERTY_FILTER_COLUMNS:
+        try:
+            rows = query_all(
+                f'SELECT DISTINCT "{col}" AS val FROM public."etl_property_output" '
+                f'WHERE "{col}" IS NOT NULL AND TRIM("{col}") <> \'\' ORDER BY val ASC'
+            )
+            result[col] = [r["val"] for r in rows if r.get("val") is not None]
+        except Exception:
+            result[col] = []
+    return result
+
 @app.get("/table-data")
 @app.get("/api/table-data")
 def get_table_data_generic(
@@ -1380,15 +1465,24 @@ def get_table_data_generic(
     insured_name: Optional[str] = None,
     insured_loss_name: Optional[str] = None,
     company_name: Optional[str] = None,
-    status: Optional[str] = None
+    status: Optional[str] = None,
+    settled_or_os: Optional[str] = None,
+    ceding: Optional[List[str]] = Query(None),
+    broker: Optional[List[str]] = Query(None),
+    acceptance_status: Optional[List[str]] = Query(None),
+    extension_coverage: Optional[str] = None,
+    jenis_aset: Optional[str] = None,
+    insurable_interest: Optional[str] = None
 ):
     """Generic endpoint returning runtime rows AND dynamic columns metadata for ANY table."""
     table_map = {
         "acceptance": "FACUL_ETL_MH_AKSEPTASI",
         "claim": "facultative_etl_settled_os",
         "klaim": "facultative_etl_settled_os",
+        "property": "etl_property_output",
         "FACUL_ETL_MH_AKSEPTASI": "FACUL_ETL_MH_AKSEPTASI",
         "facultative_etl_settled_os": "facultative_etl_settled_os",
+        "etl_property_output": "etl_property_output",
     }
     target = table or tab or "acceptance"
     actual_table = table_map.get(target, target)
@@ -1403,7 +1497,7 @@ def get_table_data_generic(
         search_lower = f"%{search.lower().strip()}%"
         search_sub = []
         for ck in col_keys:
-            if ck in ["fac_code", "nama_kapal", "direct", "nama_tertanggung", "type_of_vessel", "classification"]:
+            if ck in ["fac_code", "nama_kapal", "direct", "ceding", "broker", "nama_tertanggung", "type_of_vessel", "classification", "acceptance_status"]:
                 search_sub.append(f"LOWER({ck}) LIKE %s")
                 params.append(search_lower)
         if search_sub:
@@ -1440,6 +1534,26 @@ def get_table_data_generic(
         where_clauses.append("LOWER(direct) LIKE %s")
         params.append(f"%{company_name.lower().strip()}%")
 
+    _apply_in_filter(where_clauses, params, "ceding", ceding, col_keys)
+    _apply_in_filter(where_clauses, params, "broker", broker, col_keys)
+    _apply_in_filter(where_clauses, params, "acceptance_status", acceptance_status, col_keys)
+
+    if extension_coverage and extension_coverage != "Semua" and "extension_coverage" in col_keys:
+        where_clauses.append("extension_coverage = %s")
+        params.append(extension_coverage.strip())
+
+    if jenis_aset and jenis_aset != "Semua" and "jenis_aset" in col_keys:
+        where_clauses.append("jenis_aset = %s")
+        params.append(jenis_aset.strip())
+
+    if insurable_interest and insurable_interest != "Semua" and "insurable_interest" in col_keys:
+        where_clauses.append("insurable_interest = %s")
+        params.append(insurable_interest.strip())
+
+    if settled_or_os and settled_or_os != "Semua" and "settled_or_os" in col_keys:
+        where_clauses.append("UPPER(settled_or_os) = %s")
+        params.append(settled_or_os.strip().upper())
+
     if status and status not in ["Semua", "Status: Semua"]:
         status_clean = status.lower().strip()
         status_col = None
@@ -1456,7 +1570,8 @@ def get_table_data_generic(
     if not where_clauses:
         count_map = {
             "FACUL_ETL_MH_AKSEPTASI": 216401,
-            "facultative_etl_settled_os": 2255,
+            "facultative_etl_settled_os": 1739,
+            "etl_property_output": 51408,
         }
         if actual_table in count_map:
             total_records = count_map[actual_table]
@@ -1475,7 +1590,7 @@ def get_table_data_generic(
 
     return {
         "tableName": actual_table,
-        "tableKey": table,
+        "tableKey": target,
         "columns": columns,
         "data": data,
         "page": page,
