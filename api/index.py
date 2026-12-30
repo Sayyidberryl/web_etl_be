@@ -351,7 +351,7 @@ def init_sqlite_db():
         )
     ''')
 
-    # 3b. etl_property_output table (21 columns for COB Property)
+    # 3b. etl_property_output table (21 columns for Property - Data Akseptasi; catatan_review kept in DB)
     cur.execute('''
         CREATE TABLE IF NOT EXISTS etl_property_output (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -523,7 +523,6 @@ def format_column_label(col_name: str) -> str:
         "total_sum_insured": "Total Sum Insured",
         "location": "Location",
         "jenis_aset": "Jenis Aset",
-        "catatan_review": "Catatan Review",
         "status": "Status",
         "created_at": "Waktu Dibuat",
         "fac_desc": "Deskripsi Mentah"
@@ -540,6 +539,12 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
     try:
         clean_tbl = table_name.replace('public.', '').replace('"', '')
         is_akseptasi = "AKSEPTASI" in clean_tbl.upper()
+        is_property = "PROPERTY" in clean_tbl.upper()
+        hidden_cols = {"id"}
+        if is_akseptasi:
+            hidden_cols.add("status")
+        if is_property:
+            hidden_cols.add("catatan_review")
 
         if ACTIVE_DB_ENGINE == "sqlite":
             cur.execute(f"PRAGMA table_info({clean_tbl});")
@@ -547,10 +552,7 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
             for col in cols:
                 col_name = col[1]
                 col_type = col[2].upper() if col[2] else "TEXT"
-                if col_name.lower() in ["id"]:
-                    continue
-                # For Akseptasi, ensure legacy/generic 'status' column is NEVER included
-                if is_akseptasi and col_name.lower() == "status":
+                if col_name.lower() in hidden_cols:
                     continue
                 columns_meta.append({
                     "key": col_name,
@@ -575,10 +577,7 @@ def introspect_table_columns(table_name: str) -> List[Dict[str, Any]]:
             for col in cols:
                 col_name = col["column_name"] if isinstance(col, dict) else col[0]
                 col_type = (col["data_type"] if isinstance(col, dict) else col[1]).upper()
-                if col_name.lower() in ["id"]:
-                    continue
-                # For Akseptasi, ensure legacy/generic 'status' column is NEVER included
-                if is_akseptasi and col_name.lower() == "status":
+                if col_name.lower() in hidden_cols:
                     continue
                 columns_meta.append({
                     "key": col_name,
@@ -1325,8 +1324,8 @@ def get_available_tables():
         {
             "id": "property",
             "tableName": "etl_property_output",
-            "label": "COB Property",
-            "description": "Tabel Data Warehouse akseptasi & risiko polis COB Property",
+            "label": "Property - Data Akseptasi",
+            "description": "Tabel Data Warehouse akseptasi & risiko polis Property",
             "isEtlOutput": False
         }
     ]
